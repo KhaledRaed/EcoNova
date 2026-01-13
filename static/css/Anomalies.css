@@ -1,0 +1,180 @@
+/* ===============================
+   VARIABLES
+   =============================== */
+:root {
+    --light-bg: #f7f9fb;
+    --card-bg: #ffffff;
+    --border-color: #e5e7eb;
+    --text-primary: #1f2937;
+    --text-secondary: #6b7280;
+    --dark-charcoal: #111827;
+    --gradient-primary: linear-gradient(135deg, #2D4A47 0%, #3D6B6B 100%);
+}
+
+.cards-section {
+    margin-top: 5px;
+    padding: clamp(30px, 5vw, 80px) clamp(16px, 4vw, 20px);
+    background: var(--light-bg);
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+}
+
+.cards-container {
+    max-width: 1300px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(20px, 4vw, 40px);
+    justify-items: center;
+    width: 100%;
+}
+
+/* Mobile First - Single column */
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Tablets - Still single column but with max-width */
+@media (min-width: 640px) {
+    .card {
+        max-width: 550px;
+    }
+}
+
+/* Large tablets and desktops - 2 columns */
+@media (min-width: 992px) {
+    .cards-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .card {
+        max-width: none;
+        min-height: 500px;
+    }
+}
+
+/* Extra large screens - maintain structure */
+@media (min-width: 1300px) {
+    .card {
+        max-width: 600px;
+    }
+}
+
+.card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.15);
+}
+
+.card-img {
+    width: 100%;
+    height: clamp(180px, 25vw, 220px);
+    object-fit: cover;
+    display: block;
+    background: #eaeaea;
+}
+
+@media (min-width: 992px) {
+    .card-img {
+        height: clamp(240px, 30vw, 300px);
+    }
+}
+
+.card-body {
+    padding: clamp(20px, 4vw, 35px);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.card-title {
+    font-size: clamp(1.3rem, 3vw, 1.6rem);
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: clamp(12px, 2vw, 15px);
+    line-height: 1.3;
+}
+
+.card-desc {
+    font-size: clamp(1rem, 2vw, 1.1rem);
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: clamp(20px, 3vw, 30px);
+}
+
+.card-btn {
+    align-self: flex-start;
+    background: var(--gradient-primary);
+    color: #ffffff;
+    border: none;
+    padding: clamp(12px, 2vw, 14px) clamp(24px, 4vw, 35px);
+    border-radius: 10px;
+    font-size: clamp(0.9rem, 1.5vw, 1rem);
+    font-weight: 600;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+.card-btn:hover {
+    filter: brightness(1.2);
+    box-shadow: 0 8px 20px rgba(45, 74, 71, 0.3);
+}
+
+.card-btn:active {
+    transform: scale(0.98);
+}
+
+/* Extra small screens - optimize touch targets */
+@media (max-width: 360px) {
+    .card-btn {
+        width: 100%;
+        text-align: center;
+        padding: 12px 20px;
+    }
+}
+
+/* Mobile optimizations */
+@media (max-width: 640px) {
+    .cards-section {
+        min-height: auto;
+        padding-top: 30px;
+        padding-bottom: 30px;
+    }
+
+    .card {
+        border-radius: 16px;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .card-title {
+        font-size: 1.25rem;
+    }
+
+    .card-desc {
+        font-size: 0.95rem;
+    }
+}
+
+/* Very small screens */
+@media (max-width: 380px) {
+    .card-btn {
+        font-size: 0.85rem;
+        letter-spacing: 0.3px;
+    }
+}

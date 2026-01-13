@@ -1,0 +1,150 @@
+/* ---------- TEAL VISUALIZER REDESIGN ---------- */
+:root {
+    --dark-charcoal: #1E2C2C;
+    --medium-teal: #2D4A47;
+    --light-teal: #3D6B6B;
+    --accent-teal: #4A8B8B;
+    --white: #FFFFFF;
+    --light-bg: #F8FCFC;
+    --text-primary: #1F3D3D;
+    --text-secondary: #5A7A7A;
+    --border-color: #E1EFEF;
+    --card-bg: #FFFFFF;
+    --gradient-primary: linear-gradient(135deg, #2D4A47 0%, #3D6B6B 100%);
+    --gradient-secondary: linear-gradient(135deg, #3D6B6B 0%, #4A8B8B 100%);
+    --error: #d9534f;
+    --radius: 16px;
+    --trans: 0.2s ease;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Inter", system-ui, sans-serif;
+    background-color: var(--light-bg);
+    background-image: radial-gradient(circle at top, #ffffff 0%, var(--light-bg) 100%);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.upload-layout {
+    width: 100%;
+    max-width: 800px;
+    text-align: center;
+    animation: upload-fadeIn 0.6s ease-out;
+}
+
+@keyframes upload-fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.upload-title-container {
+    margin-bottom: 40px;
+}
+
+.upload-title-container h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--medium-teal);
+    margin-bottom: 12px;
+}
+
+.upload-title-container p {
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+}
+
+/* The "Dropzone" Card */
+.upload-panel {
+    background: var(--card-bg);
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius);
+    padding: 60px 40px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    transition: all var(--trans);
+    cursor: pointer;
+    position: relative;
+}
+
+.upload-panel:hover {
+    border-color: var(--accent-teal);
+    background: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(45, 74, 71, 0.08);
+}
+
+.upload-svg-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 20px;
+    color: var(--medium-teal);
+}
+
+.upload-panel p {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+}
+
+/* Hidden file input */
+.upload-input-file {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.upload-actions {
+    margin-top: 30px;
+}
+
+.upload-button {
+    padding: 12px 40px;
+    border: none;
+    background: var(--gradient-primary);
+    color: var(--white);
+    border-radius: 30px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--trans);
+}
+
+.upload-button:hover:not(:disabled) {
+    background: var(--gradient-secondary);
+    box-shadow: 0 4px 12px rgba(45, 74, 71, 0.2);
+}
+
+.upload-button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.upload-status {
+    margin-top: 20px;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.upload-status.upload-error {
+    color: var(--error);
+}
+
+.upload-status.upload-success {
+    color: var(--medium-teal);
+    font-weight: 700;
+}

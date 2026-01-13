@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Income Rolling Total Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 40px 20px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(30, 44, 44, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            padding: 20px 30px;
+            color: white;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            padding: 20px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--gradient);
+            padding: 1.5rem;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 4px 10px rgba(45, 74, 71, 0.2);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 71, 0.3);
+        }
+
+        .btn-toggle {
+            background: var(--bg);
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+
+        .btn-toggle.active {
+            background: var(--gradient);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .data-table thead {
+            background: var(--gradient);
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            color: white;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: var(--bg);
+        }
+
+        .data-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--border);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .chart-container {
+                height: 350px;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Income & Rolling Total Analytics</h1>
+            <p>Track your monthly income and cumulative earnings</p>
+        </div>
+
+        <div class="stats-grid" id="statsContainer">
+            </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Monthly Profit & Cumulative Total</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="fetchData()">Refresh Data</button>
+                    <button class="btn btn-toggle active" id="toggleAmount" onclick="toggleDataset('amount')">
+                        Show Monthly Income
+                    </button>
+                    <button class="btn btn-toggle active" id="toggleRolling" onclick="toggleDataset('rolling')">
+                        Show Rolling Total
+                    </button>
+                </div>
+                <div id="chartWrapper">
+                    <div class="loading">Loading data from server...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Detailed Monthly Breakdown</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Monthly Income</th>
+                                <th>Rolling Total</th>
+                                <th>MoM Income Change</th>
+                                </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null, chartData = null;
+        let visible = { amount: true, rolling: true };
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        /* ===============================
+           UNIFIED BACKEND FETCH (FIXED)
+        =============================== */
+        async function fetchUnifiedData() {
+            // FIX: Call the existing comprehensive report route /api/chart-data
+            const res = await fetch(`/api/chart-data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status}`);
+            return await res.json();
+        }
+
+        /* ===============================
+           CLIENT-SIDE DATA EXTRACTION (INCOME VERIFIED)
+           Extracts and calculates monthly income amount and rolling total
+        =============================== */
+        function extractRollingData(report) {
+            // This is the Income Rolling Total structure
+            const income_rolling = report.IncomeRollingTotal || {};
+            const flattened_data = [];
+
+            // Collect all data points across all years
+            let allMonths = [];
+            for (const year in income_rolling) {
+                const yearData = income_rolling[year];
+                for (const month in yearData) {
+                    allMonths.push({
+                        year: Number(year),
+                        month: Number(month),
+                        rollingTotal: yearData[month]
+                    });
+                }
+            }
+
+            // 1. Sort chronologically
+            allMonths.sort((a, b) => {
+                if (a.year !== b.year) return a.year - b.year;
+                return a.month - b.month;
+            });
+
+            let lastRolling = 0;
+
+            // 2. Calculate the actual monthly income amount (Amount) and prepare the final structure
+            allMonths.forEach(d => {
+                // Monthly income amount is the difference between current rolling total and previous rolling total
+                const monthlyIncomeAmount = d.rollingTotal - lastRolling;
+
+                flattened_data.push({
+                    monthIndex: d.month,
+                    year: d.year,
+                    amount: monthlyIncomeAmount, // This is the Monthly Income
+                    rolling: d.rollingTotal // This is the Cumulative Income
+                });
+
+                lastRolling = d.rollingTotal;
+            });
+
+            return flattened_data;
+        }
+
+        /* ===============================
+           FETCH DATA (MODIFIED)
+        =============================== */
+        async function fetchData() {
+            try {
+                const rawReport = await fetchUnifiedData();
+
+                chartData = extractRollingData(rawReport)
+                    .filter(r =>
+                        Number.isFinite(r.monthIndex) &&
+                        Number.isFinite(r.amount) &&
+                        Number.isFinite(r.rolling)
+                    );
+
+                if (!chartData.length) throw new Error('No income data available');
+
+                renderAll();
+
+            } catch (e) {
+                document.getElementById('chartWrapper').innerHTML =
+                    `<div class="error">Data Load Error: ${e.message}</div>`;
+                document.getElementById('statsContainer').innerHTML = '';
+                document.getElementById('tableBody').innerHTML = '';
+            }
+        }
+
+        /* ===============================
+           RENDER
+        =============================== */
+        function renderAll() {
+            renderStats();
+            renderChart();
+            renderTable();
+        }
+
+        function renderStats() {
+            const a = chartData.map(d => d.amount);
+            const r = chartData.map(d => d.rolling);
+
+            const total = a.reduce((x, y) => x + y, 0);
+            const latestRolling = r.at(-1) || 0;
+            const avg = a.length ? total / a.length : 0;
+            const max = a.length ? Math.max(...a) : 0;
+
+
+            document.getElementById('statsContainer').innerHTML = `
+        <div class="stat-card">
+            <div class="stat-label">Total Recorded Income</div>
+            <div class="stat-value">$${total.toLocaleString()}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Average Monthly Income</div>
+            <div class="stat-value">$${avg.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Highest Month Income</div>
+            <div class="stat-value">$${max.toLocaleString()}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Current Rolling Total</div>
+            <div class="stat-value">$${latestRolling.toLocaleString()}</div>
+        </div>
+    `;
+        }
+
+        /* ===============================
+           TOGGLE
+        =============================== */
+        function toggleDataset(t) {
+            visible[t] = !visible[t];
+            document
+                .getElementById(`toggle${t[0].toUpperCase() + t.slice(1)}`)
+                .classList.toggle('active');
+            renderChart();
+        }
+
+        /* ===============================
+           CHART
+        =============================== */
+        function renderChart() {
+            document.getElementById('chartWrapper').innerHTML =
+                '<div class="chart-container"><canvas id="c"></canvas></div>';
+
+            if (chart) chart.destroy();
+
+            const labels = chartData.map(d => `${monthNames[d.monthIndex - 1] || `M${d.monthIndex}`} ${d.year}`);
+
+            chart = new Chart(document.getElementById('c'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        visible.amount && {
+                            label: 'Monthly Income',
+                            data: chartData.map(d => d.amount),
+                            borderColor: '#3D6B6B',
+                            backgroundColor: 'rgba(61,107,107,0.2)',
+                            fill: true,
+                            yAxisID: 'y1'
+                        },
+                        visible.rolling && {
+                            label: 'Cumulative Rolling Total',
+                            data: chartData.map(d => d.rolling),
+                            borderColor: '#4A8B8B',
+                            borderWidth: 3,
+                            fill: false,
+                            yAxisID: 'y2'
+                        }
+                    ].filter(Boolean)
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Monthly Income' }
+                        },
+                        y2: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'Rolling Total' }
+                        }
+                    }
+                }
+            });
+        }
+
+        /* ===============================
+           TABLE
+        =============================== */
+        function renderTable() {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+
+            chartData.forEach((d, i) => {
+                let g = '-';
+                // Calculate MoM Income Change
+                if (i > 0 && chartData[i - 1].amount !== 0) {
+                    const diff = d.amount - chartData[i - 1].amount;
+                    g = `${diff >= 0 ? '↑' : '↓'} $${Math.abs(diff).toLocaleString()} (${((diff / chartData[i - 1].amount) * 100).toFixed(1)}%)`;
+                }
+
+                const monthYear = `${monthNames[d.monthIndex - 1] || `M${d.monthIndex}`} ${d.year}`;
+
+                body.innerHTML += `
+            <tr>
+                <td>${monthYear}</td>
+                <td>$${d.amount.toLocaleString()}</td>
+                <td>$${d.rolling.toLocaleString()}</td>
+                <td>${g}</td>
+            </tr>
+        `;
+            });
+        }
+
+        /* ===============================
+           INIT
+        =============================== */
+        window.addEventListener('load', fetchData);
+    </script>
+
+</body>
+
+</html>

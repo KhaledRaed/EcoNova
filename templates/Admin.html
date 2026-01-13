@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>EcoNova - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, sans-serif;
+            background: linear-gradient(135deg, #e8f5f5 0%, #f0f9f9 100%);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #0a4d4d 0%, #063838 100%);
+            color: white;
+            padding: 2rem 0;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+        }
+
+        .logo {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo i {
+            color: #5eead4;
+        }
+
+        .nav-item {
+            transition: all 0.3s;
+        }
+
+        .nav-item a {
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover a {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border-left-color: #5eead4;
+        }
+
+        .nav-item.active a {
+            background: rgba(94, 234, 212, 0.15);
+            color: white;
+            border-left-color: #5eead4;
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 2.5rem;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h2 {
+            font-size: 2rem;
+            color: #0a4d4d;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #5eead4 0%, #2dd4bf 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.3rem;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(94, 234, 212, 0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 0.85rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0a4d4d;
+        }
+
+        /* Table Container */
+        .table-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            border: 1px solid rgba(94, 234, 212, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 1.25rem 1.5rem;
+            text-align: left;
+        }
+
+        th {
+            background: linear-gradient(135deg, #f0fdfa 0%, #f1fafa 100%);
+            font-weight: 600;
+            color: #0a4d4d;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #d1fae5;
+        }
+
+        td {
+            border-bottom: 1px solid #f0fdfa;
+            color: #334155;
+            font-size: 0.95rem;
+        }
+
+        tr:hover td {
+            background: #fafffe;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #0a4d4d;
+        }
+
+        .user-email {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        select {
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid #d1fae5;
+            background: white;
+            color: #0a4d4d;
+            font-family: Inter, sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        select:hover {
+            border-color: #5eead4;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #2dd4bf;
+            box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.1);
+        }
+
+        button {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .delete {
+            color: #ef4444;
+        }
+
+        .delete:hover {
+            background: #fef2f2;
+            transform: scale(1.1);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-admin {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-user {
+            background: #f0fdf4;
+            color: #166534;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <h1><i class="fas fa-leaf"></i> EcoNova</h1>
+        </div>
+        <nav>
+            <div class="nav-item active">
+                <a href="{{ url_for('index') }}">
+                    <i class="fas fa-users"></i>
+                    <span>Home</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('index') }}">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Categories</span>
+                </a>
+            </div>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h2>
+                <div class="header-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                User Management
+            </h2>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        /* =========================
+            AUTH GUARD
+        ========================= */
+        const token = localStorage.getItem("token");
+        const role = localStorage.getItem("role");
+
+        if (!token || role !== "admin") {
+            alert("⛔ You do not have permission to access this page");
+            window.location.href = "./index.html";
+        }
+
+        /* =========================
+            LOAD USERS
+        ========================= */
+        async function loadUsers() {
+            try {
+                const res = await fetch("/api/admin/users", {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+
+                if (!res.ok) {
+                    throw new Error("Failed to fetch users");
+                }
+
+                const users = await res.json();
+                const tbody = document.getElementById("usersTableBody");
+                tbody.innerHTML = "";
+
+                users.forEach(user => {
+                    tbody.innerHTML += `
+        <tr>
+          <td>
+            <div class="user-name">${user.first_name} ${user.last_name}</div>
+          </td>
+          <td>
+            <div class="user-email">${user.email}</div>
+          </td>
+          <td>
+            <select onchange="changeRole('${user.id}', this.value)">
+              <option value="user" ${user.role === "user" ? "selected" : ""}>User</option>
+              <option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option>
+              <option value="data_analyst" ${user.role === "data_analyst" ? "selected" : ""}>Data Analyst</option>
+            </select>
+          </td>
+          <td>
+            <button class="delete" onclick="deleteUser('${user.id}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+                });
+
+            } catch (err) {
+                console.error(err);
+                alert("❌ Error loading users");
+            }
+        }
+
+        /* =========================
+            CHANGE ROLE
+        ========================= */
+        async function changeRole(userId, newRole) {
+            try {
+                const res = await fetch(`/api/admin/users/${userId}/role`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ role: newRole })
+                });
+
+                if (!res.ok) {
+                    const errorJson = await res.json();
+                    throw new Error(errorJson.message || "Failed to update role");
+                }
+
+                alert("✅ Role updated successfully");
+
+            } catch (err) {
+                console.error(err);
+                alert("❌ Could not update role: " + err.message);
+            }
+        }
+
+        /* =========================
+            DELETE USER
+        ========================= */
+        async function deleteUser(userId) {
+            if (!confirm("Are you sure you want to delete this user?")) return;
+
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+
+                if (!res.ok) {
+                    const errorJson = await res.json();
+                    throw new Error(errorJson.message || "Failed to delete user");
+                }
+
+                alert("🗑 User deleted");
+                loadUsers();
+
+            } catch (err) {
+                console.error(err);
+                alert("❌ Could not delete user: " + err.message);
+            }
+        }
+
+        /* =========================
+           INIT
+        ========================= */
+        loadUsers();
+    </script>
+
+</body>
+
+</html>

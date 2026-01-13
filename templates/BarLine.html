@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Income MoM Change Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <style>
+        /* CSS from your previous snippets for styling the charts, stats, and table */
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 40px 20px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-content {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding-top: 50px;
+        }
+
+        .header-content h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-content p {
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(30, 44, 44, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            padding: 20px 30px;
+            color: white;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            padding: 20px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--gradient);
+            padding: 1.5rem;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 4px 10px rgba(45, 74, 71, 0.2);
+        }
+
+        .stat-card.positive {
+            background: linear-gradient(135deg, #06D6A0, #00B894);
+        }
+
+        .stat-card.negative {
+            background: linear-gradient(135deg, #E63946, #D62828);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 71, 0.3);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .data-table thead {
+            background: var(--gradient);
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            color: white;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: var(--bg);
+        }
+
+        .data-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--border);
+        }
+
+        .change-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .change-positive {
+            background: #E8F8F5;
+            color: #00B894;
+        }
+
+        .change-negative {
+            background: #FEE;
+            color: #E63946;
+        }
+
+        .change-neutral {
+            background: #F0F0F0;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header-content h1 {
+                font-size: 1.8rem;
+            }
+
+            .chart-container {
+                height: 350px;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" data-permission="VIEW_INCOME_BAR_LINE">
+        <div class="header-content">
+            <h1>Monthly Income & MoM Change Analytics</h1>
+            <p>Track income trends and month-over-month growth</p>
+        </div>
+
+        <div class="stats-grid" id="statsContainer">
+            </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Total Income (Bars) & MoM Change % (Line)</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="fetchData()">Refresh Data</button>
+                </div>
+                <div id="chartWrapper">
+                    <div class="loading">Loading data from server...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Detailed Monthly Breakdown</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Total Income</th>
+                                <th>MoM Change %</th>
+                                <th>Absolute Change</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/header.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/access-control.js') }}"></script>
+
+    <script>
+        let chart = null;
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        /* ===============================
+           UNIFIED BACKEND FETCH
+           FIX: Fetch entire report from existing route
+        =============================== */
+        async function fetchUnifiedData() {
+            // FIX: Using the existing comprehensive report route
+            const res = await fetch(`/api/chart-data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status}`);
+            return await res.json();
+        }
+
+        /* ===============================
+           CLIENT-SIDE DATA EXTRACTION
+           NEW: Logic to extract MoM array from the full report JSON
+        =============================== */
+        function extractIncomeMoMData(report) {
+            const mom_changes = report.MonthOverMonthChanges?.Income || {};
+            const income_rolling = report.IncomeRollingTotal || {};
+            const flattened_data = [];
+
+            for (const year in mom_changes) {
+                const changes = mom_changes[year];
+                const rolling_data = income_rolling[year] || {};
+
+                for (const month_index in changes) {
+                    const month_int = Number(month_index);
+                    const mom_percent = changes[month_index];
+
+                    // Calculate non-cumulative monthly income from the rolling total
+                    const monthly_income_value = rolling_data[month_int] || 0;
+                    const prev_month_income = rolling_data[month_int - 1] || 0;
+                    const actual_monthly_income = monthly_income_value - prev_month_income;
+
+                    flattened_data.push({
+                        month: month_int,
+                        income: actual_monthly_income,
+                        mom: mom_percent
+                    });
+                }
+            }
+
+            // The data frame creation in fetchData handles the final sorting, but an initial sort is safer.
+            return flattened_data.sort((a, b) => a.month - b.month);
+        }
+
+        /* ===============================
+           FETCH DATA
+        =============================== */
+        async function fetchData() {
+            try {
+                // 1. Fetch the entire report
+                const rawReport = await fetchUnifiedData();
+
+                // 2. Extract and filter the specific data needed for this chart
+                const data = extractIncomeMoMData(rawReport)
+                    .map(r => ({
+                        month: Number(r.month),
+                        income: Number(r.income),
+                        mom: Number(r.mom)
+                    }))
+                    .filter(r =>
+                        Number.isFinite(r.month) &&
+                        Number.isFinite(r.income) &&
+                        Number.isFinite(r.mom)
+                    )
+                    .sort((a, b) => a.month - b.month); // Final sort for rendering
+
+                if (!data.length) throw new Error('No valid income data found in report.');
+
+                renderStats(data);
+                renderChart(data);
+                renderTable(data);
+
+            } catch (e) {
+                document.getElementById('chartWrapper').innerHTML =
+                    `<div class="error">Data Load Error: ${e.message}</div>`;
+                document.getElementById('statsContainer').innerHTML = '';
+                document.getElementById('tableBody').innerHTML = '';
+            }
+        }
+
+        /* ===============================
+           STATS (UNCHANGED)
+        =============================== */
+        function renderStats(data) {
+            const incomes = data.map(d => d.income);
+            const moms = data.map(d => d.mom).filter(v => v !== 0);
+
+            const total = incomes.reduce((a, b) => a + b, 0);
+            const avg = total / incomes.length;
+            const max = Math.max(...incomes);
+            const maxMonth = data[incomes.indexOf(max)].month;
+            const latestMom = data.at(-1)?.mom || 0; // Use optional chaining for safety
+            const avgMom = moms.length ? moms.reduce((a, b) => a + b, 0) / moms.length : 0;
+
+            document.getElementById('statsContainer').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Total Income</div>
+                    <div class="stat-value">$${total.toLocaleString()}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Average / Month</div>
+                    <div class="stat-value">$${avg.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Highest Month</div>
+                    <div class="stat-value">${monthNames[maxMonth - 1]}</div>
+                </div>
+                <div class="stat-card ${latestMom >= 0 ? 'positive' : 'negative'}">
+                    <div class="stat-label">Latest MoM</div>
+                    <div class="stat-value">${latestMom >= 0 ? '+' : ''}${latestMom.toFixed(2)}%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg MoM</div>
+                    <div class="stat-value">${avgMom >= 0 ? '+' : ''}${avgMom.toFixed(2)}%</div>
+                </div>
+            `;
+        }
+
+        /* ===============================
+           CHART (UNCHANGED)
+        =============================== */
+        function renderChart(data) {
+            document.getElementById('chartWrapper').innerHTML =
+                '<div class="chart-container"><canvas id="mainChart"></canvas></div>';
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(document.getElementById('mainChart'), {
+                data: {
+                    labels: data.map(d => monthNames[d.month - 1]),
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Total Income',
+                            data: data.map(d => d.income),
+                            backgroundColor: 'rgba(61,107,107,0.8)',
+                            borderColor: '#2D4A47',
+                            borderWidth: 2,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'line',
+                            label: 'MoM Change %',
+                            data: data.map(d => d.mom),
+                            borderColor: '#4A8B8B',
+                            borderWidth: 3,
+                            tension: .4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Total Income' }
+                        },
+                        y1: {
+                            position: 'right',
+                            beginAtZero: true,
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'MoM Change (%)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        /* ===============================
+           TABLE (UNCHANGED)
+        =============================== */
+        function renderTable(data) {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+
+            data.forEach((d, i) => {
+                const abs = i > 0
+                    ? `$${Math.abs(d.income - data[i - 1].income).toLocaleString()}`
+                    : '-';
+
+                body.innerHTML += `
+                    <tr>
+                        <td>${monthNames[d.month - 1]}</td>
+                        <td>$${d.income.toLocaleString()}</td>
+                        <td><span class="change-badge ${d.mom > 0 ? 'change-positive' : (d.mom < 0 ? 'change-negative' : 'change-neutral')}">${d.mom.toFixed(2)}%</span></td>
+                        <td>${abs}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        /* ===============================
+           INIT
+        =============================== */
+        window.addEventListener('load', fetchData);
+    </script>
+
+</body>
+
+</html>

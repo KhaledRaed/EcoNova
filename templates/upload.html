@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CSV Data Visualizer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/upload.css') }}">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-subtle: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Container for the content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Redesigned Upload Panel */
+        .upload-panel {
+            background: white;
+            border: 2px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            width: 100%;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .upload-panel:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .upload-svg-icon {
+            width: 64px;
+            height: 64px;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            opacity: 0.8;
+        }
+
+        #uploadFileNameDisplay {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .upload-input-file {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* Action Section */
+        .upload-actions {
+            margin-top: 2rem;
+            width: 100%;
+        }
+
+        .upload-button {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .upload-button:disabled {
+            background-color: var(--border-color);
+            cursor: not-allowed;
+            color: var(--text-muted);
+        }
+
+        .upload-button:not(:disabled):hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Status Messages */
+        .upload-status {
+            margin-top: 1.5rem;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            text-align: center;
+            font-weight: 500;
+            min-height: 20px;
+        }
+
+        .upload-success {
+            background-color: #ecfdf5;
+            color: var(--success);
+            border: 1px solid #d1fae5;
+        }
+
+        .upload-error {
+            background-color: #fef2f2;
+            color: var(--error);
+            border: 1px solid #fee2e2;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo-section">
+                <img src="{{ url_for('static', filename='media/soft2bk.png') }}" alt="EcoNova Logo" class="logo-image">
+            </div>
+
+            <nav class="nav-sections">
+                <a href="{{ url_for('index') }}" class="nav-section active">Home</a>
+                <a href="{{ url_for('index') }}" class="nav-section">Categories</a>
+                <a href="{{ url_for('index') }}" class="nav-section">Contact</a>
+                <a href="{{ url_for('upload_page') }}" class="nav-cta">Upload</a>
+            </nav>
+
+            <button class="mobile-menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M3 12H21M3 6H21M3 18H21" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+                <svg class="close-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M18 6L6 18M6 6L18 18" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="upload-panel" id="uploadDropzone">
+            <svg class="upload-svg-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
+                </path>
+            </svg>
+            <p id="uploadFileNameDisplay">Drag and drop or click to upload CSV folder</p>
+
+            <input id="uploadCsvFile" class="upload-input-file" type="file" accept=".csv" webkitdirectory directory
+                multiple>
+        </div>
+
+        <div class="upload-actions">
+            <button id="uploadSubmitBtn" class="upload-button" disabled>
+                Process & Visualize
+            </button>
+        </div>
+
+        <div id="uploadStatusMessage" class="upload-status"></div>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById('uploadCsvFile');
+        const uploadBtn = document.getElementById('uploadSubmitBtn');
+        const statusEl = document.getElementById('uploadStatusMessage');
+        const fileNameDisplay = document.getElementById('uploadFileNameDisplay');
+        const dropzone = document.getElementById('uploadDropzone');
+
+        let csvFiles = [];
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, e => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        // Handle the drop event
+        dropzone.addEventListener('drop', async (e) => {
+            const items = e.dataTransfer.items;
+            if (!items) return;
+
+            let foundFiles = [];
+            const promises = [];
+
+            for (let i = 0; i < items.length; i++) {
+                const entry = items[i].webkitGetAsEntry();
+                if (entry) {
+                    promises.push(traverseFileTree(entry, foundFiles));
+                }
+            }
+
+            await Promise.all(promises);
+            handleNewFiles(foundFiles);
+        });
+
+        // Recursive function to read folders
+        function traverseFileTree(item, foundFiles, path = "") {
+            return new Promise((resolve) => {
+                if (item.isFile) {
+                    item.file(file => {
+                        if (file.name.toLowerCase().endsWith('.csv')) {
+                            foundFiles.push(file);
+                        }
+                        resolve();
+                    });
+                } else if (item.isDirectory) {
+                    let dirReader = item.createReader();
+                    dirReader.readEntries(async (entries) => {
+                        const entryPromises = entries.map(entry => traverseFileTree(entry, foundFiles, path + item.name + "/"));
+                        await Promise.all(entryPromises);
+                        resolve();
+                    });
+                }
+            });
+        }
+
+        // --- REFACTORED LOGIC (Keeping your original functionality) ---
+
+        function handleNewFiles(files) {
+            csvFiles = files;
+            if (csvFiles.length === 0) {
+                fileNameDisplay.textContent = 'No CSV files found in folder';
+                uploadBtn.disabled = true;
+            } else {
+                fileNameDisplay.textContent = `Selected ${csvFiles.length} CSV files`;
+                uploadBtn.disabled = false;
+                updateStatus('', '');
+            }
+        }
+
+        fileInput.addEventListener('change', () => {
+            const files = Array.from(fileInput.files).filter(file => file.name.toLowerCase().endsWith('.csv'));
+            handleNewFiles(files);
+        });
+
+        // Original processing logic
+        uploadBtn.addEventListener('click', () => {
+            if (!csvFiles.length) return;
+
+            uploadBtn.disabled = true;
+            updateStatus('Reading CSV files...', '');
+
+            let allRows = [];
+            let filesProcessed = 0;
+
+            csvFiles.forEach(file => {
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: result => {
+                        if (result.data && result.data.length) {
+                            allRows.push(...result.data);
+                        }
+                        filesProcessed++;
+                        if (filesProcessed === csvFiles.length) {
+                            if (!allRows.length) {
+                                updateStatus('No valid CSV data found.', 'upload-error');
+                                uploadBtn.disabled = false;
+                                return;
+                            }
+                            sendDataToBackend(allRows);
+                        }
+                    },
+                    error: () => {
+                        filesProcessed++;
+                        console.error(`Failed to parse ${file.name}`);
+                    }
+                });
+            });
+        });
+
+        function sendDataToBackend(rows) {
+            updateStatus('Uploading data...', '');
+            fetch('/upload-csv', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rows })
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error('Upload failed');
+                    return res.json();
+                })
+                .then(() => {
+                    updateStatus(`Upload successful. ${rows.length} rows processed.`, 'upload-success');
+                })
+                .catch(err => {
+                    console.error(err);
+                    updateStatus('Failed to upload CSV data.', 'upload-error');
+                })
+                .finally(() => {
+                    uploadBtn.disabled = false;
+                });
+        }
+
+        function updateStatus(msg, typeClass) {
+            statusEl.textContent = msg;
+            statusEl.className = 'upload-status';
+            if (typeClass) statusEl.classList.add(typeClass);
+        }
+    </script>
+    <script src="{{ url_for('static', filename='js/header.js') }}"></script>
+</body>
+
+</html>

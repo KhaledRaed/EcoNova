@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CO2 Emissions Forecast Gauge</title>
+    <style>
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+            --orange: #FF9800;
+            --blue: #2196F3;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 40px 20px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(30, 44, 44, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            padding: 20px 30px;
+            color: white;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center; /* Center the single button */
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+            background-color: var(--card);
+            color: var(--text);
+        }
+
+        /* Styling for the Refresh button */
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            border: 1px solid transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 71, 0.3);
+        }
+
+        .btn:hover {
+            background-color: var(--border);
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(0);
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        .gauge-title {
+            text-align: center;
+            font-size: 1rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: auto;
+        }
+
+        .gauge-value {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .gauge-value-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .gauge-value-label {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CO2 Forecasting Dashboard</h1>
+            <p>Model's 4-week projected carbon emissions against target</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 id="cardTitle">Projected Monthly CO2 Emissions</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="fetchAndRender()">Refresh Forecast</button>
+                </div>
+                <div id="gaugeWrapper">
+                    <div class="loading">Loading forecast data from server...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ================================
+           CONFIG – FOR MODEL PREDICTIONS
+           ================================ */
+        // Configuration is simplified to only include the CO2 metric
+        const CO2_CONFIG = {
+            metric: 'CO2',
+            label: "Projected CO2 Emissions (4-Weeks)",
+            unit: "tCO2e ",
+            target: 50,
+            decimals: 2
+        };
+
+        // No caching needed since only one metric is displayed.
+
+        /* ================================
+           API FETCH - TARGETS /api/forecast
+        ================================ */
+        async function fetchForecastData() {
+            const res = await fetch(`/api/forecast`, { cache: "no-store" });
+
+            if (!res.ok) {
+                // Attempt to read the error details from the backend
+                const errorDetail = await res.json().catch(() => ({ message: res.statusText }));
+                throw new Error(`API error ${res.status}: ${errorDetail.error || errorDetail.message || res.statusText}`);
+            }
+
+            const forecastReport = await res.json();
+            const monthlyTotal = forecastReport.monthly_total;
+
+            if (!monthlyTotal || monthlyTotal[CO2_CONFIG.metric] === undefined) {
+                throw new Error(`Forecast data missing '${CO2_CONFIG.metric}' total.`);
+            }
+
+            return monthlyTotal;
+        }
+
+
+        /* ================================
+           FETCH & RENDER (Initial load / Refresh)
+        ================================ */
+        async function fetchAndRender() {
+            const wrapper = document.getElementById("gaugeWrapper");
+            const config = CO2_CONFIG;
+            wrapper.innerHTML = `<div class="loading">Fetching ${config.label} data...</div>`;
+
+            try {
+                // Fetch the full monthly totals object
+                const monthlyTotals = await fetchForecastData();
+
+                // Extract the specific CO2 value
+                const actualValue = Number(monthlyTotals[config.metric] ?? 0);
+
+                renderGauge(
+                    Number.isFinite(actualValue) ? actualValue : 0,
+                    config.target,
+                    config.label,
+                    config.unit,
+                    config.decimals
+                );
+
+            } catch (err) {
+                // Display the specific error message from Flask/API
+                wrapper.innerHTML = `<div class="error">Forecast Error: ${err.message}</div>`;
+            }
+        }
+
+        /* ================================
+           GAUGE RENDERER
+        ================================ */
+        function renderGauge(value, target, label, unit, decimals) {
+            const max = target > 0 ? target : 1; // Prevent division by zero
+
+            // Calculate percentage achieved (capped at 100%)
+            const percent = Math.min(value / max, 1);
+
+            // Format the value and max for display
+            const formattedValue = unit + value.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
+            const formattedMax = unit + max.toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+
+            document.getElementById("gaugeWrapper").innerHTML = `
+    <div class="gauge-container">
+        <div class="gauge-title">${label}</div>
+
+        <svg class="gauge-svg" viewBox="0 0 200 100">
+            <path d="M10,100 A90,90 0 0,1 190,100"
+                  fill="none"
+                  stroke="#E1EFEF"
+                  stroke-width="16" />
+
+            <path d="M10,100 A90,90 0 0,1 190,100"
+                  fill="none"
+                  stroke="url(#grad)"
+                  stroke-width="16"
+                  stroke-dasharray="${percent * 282} 282" />
+
+            <defs>
+                <linearGradient id="grad">
+                    <stop offset="0%" stop-color="#4A8B8B"/>
+                    <stop offset="100%" stop-color="#2D4A47"/>
+                </linearGradient>
+            </defs>
+        </svg>
+
+        <div class="gauge-value">
+            <div class="gauge-value-number">
+                ${formattedValue}
+            </div>
+            <div class="gauge-value-label">
+                Target ${formattedMax}
+            </div>
+        </div>
+    </div>`;
+        }
+
+        /* ================================
+           AUTO LOAD
+        ================================ */
+        // Trigger the initial fetch and render for CO2.
+        fetchAndRender();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anomaly Detection Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/Anomalies.css') }}">
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --dark-charcoal: #1E2C2C;
+            --medium-teal: #2D4A47;
+            --light-teal: #3D6B6B;
+            --accent-teal: #4A8B8B;
+            --white: #FFFFFF;
+            --light-bg: #F8FCFC;
+            --text-primary: #1F3D3D;
+            --text-secondary: #5A7A7A;
+            --border-color: #E1EFEF;
+            --card-bg: #FFFFFF;
+            --gradient-primary: linear-gradient(135deg, #2D4A47 0%, #3D6B6B 100%);
+            --gradient-secondary: linear-gradient(135deg, #3D6B6B 0%, #4A8B8B 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            color: var(--text-primary);
+            background-color: var(--white);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Simple background for performance */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f8fcfc 0%, #ffffff 100%);
+            z-index: -1;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+                <div class="header-container">
+                    <div class="logo-section">
+                        <img src="{{ url_for('static', filename='media/soft2bk.png') }}" alt="EcoNova Logo" class="logo-image">
+                    </div>
+
+                    <nav class="nav-sections">
+                          <a href="{{ url_for('index') }}" class="nav-section active">Home</a>
+                        <a href="{{ url_for('index') }}" class="nav-section">Categories</a>
+                        <a href="{{ url_for('index') }}" class="nav-section">Contact</a>
+                        <a href="{{ url_for('admin_page') }}" class="nav-section" id="adminNav" style="display:none;">
+                            Admin
+                        </a> <a href="{{ url_for('upload_page') }}" class="nav-cta">Upload</a>
+                    </nav>
+
+                    <button class="nav-logout logout" id="logoutBtn">Logout</button>
+
+
+                    <button class="mobile-menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+                        <svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor">
+                            <path d="M3 12H21M3 6H21M3 18H21" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
+                        <svg class="close-icon" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor">
+                            <path d="M18 6L6 18M6 6L18 18" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+    <section class="cards-section" data-permission="VIEW_ANOMALIES">
+        <div class="cards-container">
+
+            <article class="card" data-permission="VIEW_ANOMALIES_EXPENSES_HEATMAP">
+                <img src="{{ url_for('static', filename='media/AnomliesHeatMapExpen.png') }}" class="card-img">
+                <div class="card-body">
+                    <h3 class="card-title">Expenses Heatmap</h3>
+                    <p class="card-desc">Detect anomalies in expenses data.</p>
+                    <button class="card-btn" onclick="location.href='{{ url_for('expenses_heatmap_page') }}'">
+                        View Chart
+                    </button>
+                </div>
+            </article>
+
+            <article class="card" data-permission="VIEW_ANOMALIES_INCOME_HEATMAP">
+                <img src="{{ url_for('static', filename='media/AnomliesHeatMapIncome.png') }}" class="card-img">
+                <div class="card-body">
+                    <h3 class="card-title">Income Heatmap</h3>
+                    <p class="card-desc">Detect anomalies in income data.</p>
+                    <button class="card-btn" onclick="location.href='{{ url_for('income_heatmap_page') }}'">
+                        View Chart
+                    </button>
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+
+    <script src="{{ url_for('static', filename='js/header.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/access-control.js') }}"></script>
+<script>
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+        const role = localStorage.getItem("role");
+        if (token && role === "admin") {
+            document.getElementById("adminNav").style.display = "inline-flex";
+        }
+
+        const logoutBtn = document.getElementById("logoutBtn");
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                logout();
+            });
+        }
+    </script>
+
+</body>
+
+</html>

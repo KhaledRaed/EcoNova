@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoNova - Global Sustainability Platform</title>
+    <meta name="description"
+        content="Trusted data for resilient supply chains. Assess supplier sustainability with EcoNova.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- UI/UX Libraries (Vanilla) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/tippy.js@6/animations/scale.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/Categories.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --dark-charcoal: #1E2C2C;
+            --medium-teal: #2D4A47;
+            --light-teal: #3D6B6B;
+            --accent-teal: #4A8B8B;
+            --white: #FFFFFF;
+            --light-bg: #F8FCFC;
+            --text-primary: #1F3D3D;
+            --text-secondary: #5A7A7A;
+            --border-color: #E1EFEF;
+            --card-bg: #FFFFFF;
+            --gradient-primary: linear-gradient(135deg, #2D4A47 0%, #3D6B6B 100%);
+            --gradient-secondary: linear-gradient(135deg, #3D6B6B 0%, #4A8B8B 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            color: var(--text-primary);
+            background-color: var(--white);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f8fcfc 0%, #ffffff 100%);
+            z-index: -1;
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/split-type@0.3.4/umd/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script src="https://unpkg.com/@popperjs/core@2"></script>
+    <script src="https://unpkg.com/tippy.js@6"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@3/tsparticles.bundle.min.js"></script>
+    <script src="https://unpkg.com/@barba/core"></script>
+
+</head>
+
+<body>
+    <div data-barba="wrapper">
+        <main data-barba="container">
+            <!-- Header Section -->
+            <header class="header">
+                <div class="header-container">
+                    <div class="logo-section">
+                        <img src="{{ url_for('static', filename='media/soft2bk.png') }}" alt="EcoNova Logo" class="logo-image">
+                    </div>
+
+                    <nav class="nav-sections">
+                        <a href="#home" class="nav-section active">Home</a>
+                        <a href="#Categories" class="nav-section">Categories</a>
+                        <a href="#contact-footer" class="nav-section">Contact</a>
+                        <a href="{{ url_for('admin_page') }}" class="nav-section" id="adminNav" style="display:none;">
+                            Admin
+                        </a> <a href="{{ url_for('upload_page') }}" class="nav-cta">Upload</a>
+                    </nav>
+
+                    <button class="nav-logout logout" id="logoutBtn">Logout</button>
+
+
+                    <button class="mobile-menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+                        <svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor">
+                            <path d="M3 12H21M3 6H21M3 18H21" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
+                        <svg class="close-icon" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor">
+                            <path d="M18 6L6 18M6 6L18 18" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Home Section - Simplified -->
+            <section id="home">
+                <div class="home-container">
+                    <div class="home-content">
+                        <h1 class="home-title">Transform Your Supply Chain with ESG Intelligence</h1>
+                        <p class="home-subtitle">
+                            EcoNova provides comprehensive sustainability analytics to help businesses assess, monitor,
+                            and
+                            improve their environmental impact across global supply chains.
+                        </p>
+                        <a href="{{ url_for('upload_page') }}" class="home-button">
+                            upload your data
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="home-image">
+                        <img src="{{ url_for('static', filename='media/home.jpeg') }}" alt="EcoNova Sustainability Dashboard">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Categories Section -->
+            <section id="Categories">
+                <div class="section-header">
+                    <h2 class="section-title">Comprehensive Sustainability Platform</h2>
+                </div>
+
+                <div class="solutions-grid">
+                    <!-- Card 1 -->
+                    <div class="solution-card">
+                        <div class="card-header">
+                            <div class="icon-wrapper">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <span class="solution-tag">Category 1</span>
+                        </div>
+                        <div class="card-content">
+                            <h3 class="solution-title">Expenses</h3>
+                            <p class="solution-description">
+Track your expenses in detail and understand where your money goes across different categories and time periods.                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="./charts/Expanses.html" class="solution-link">
+                                Explore Solution
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="solution-card">
+                        <div class="card-header">
+                            <div class="icon-wrapper">
+                                <i class="fas fa-network-wired"></i>
+                            </div>
+                            <span class="solution-tag">Category 2</span>
+                        </div>
+                        <div class="card-content">
+                            <h3 class="solution-title">Income</h3>
+                            <p class="solution-description">
+                                Monitor your income sources and analyze revenue trends to make smarter financial decisions.                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="./charts/Income.html" class="solution-link">
+                                Explore Solution
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="solution-card">
+                        <div class="card-header">
+                            <div class="icon-wrapper">
+                                <i class="fas fa-cloud"></i>
+                            </div>
+                            <span class="solution-tag">Category 3</span>
+                        </div>
+                        <div class="card-content">
+                            <h3 class="solution-title">Anomalies</h3>
+                            <p class="solution-description">
+                                Identify unusual patterns and unexpected changes in your data before they turn into critical issues.                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="./charts/Anomalies.html" class="solution-link">
+                                Explore Solution
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="solution-card">
+                        <div class="card-header">
+                            <div class="icon-wrapper">
+                                <i class="fas fa-file-contract"></i>
+                            </div>
+                            <span class="solution-tag">Category 4</span>
+                        </div>
+                        <div class="card-content">
+                            <h3 class="solution-title">Predictions</h3>
+                            <p class="solution-description">
+                                Leverage data-driven forecasts to plan ahead and make informed decisions for the future.                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="./charts/Prediction.html" class="solution-link">
+                                Explore Solution
+                                <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+
+            </section>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer id="footer" class="footer">
+        <div class="footer-container">
+            <div class="footer-col footer-info">
+                <div class="footer-logo">
+                    <img src="{{ url_for('static', filename='media/soft2bk.png') }}" alt="EcoNova Logo" class="logo-image">
+                    <span class="logo-text">EcoNova</span>
+                </div>
+                <p class="footer-description">
+                     EcoNova provides comprehensive sustainability analytics to help businesses assess, monitor,
+                            and
+                            improve their environmental impact across global supply chains. </p>
+                <div class="social-links">
+                    <a href="#" aria-label="LinkedIn" class="social-icon">in</a>
+                    <a href="#" aria-label="Twitter" class="social-icon">X</a>
+                    <a href="#" aria-label="Facebook" class="social-icon">f</a>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 class="footer-title">Company</h4>
+                <a href="#about" class="footer-link">About Us</a>
+                <a href="/careers.html" class="footer-link">Careers</a>
+                <a href="/media.html" class="footer-link">Press & Media</a>
+                <a href="/partners.html" class="footer-link">Partnerships</a>
+            </div>
+
+            <div class="footer-col">
+                <h4 class="footer-title">Platform</h4>
+                <a href="/risk-compliance.html" class="footer-link">ESG Risk & Compliance</a>
+                <a href="/scope3-carbon.html" class="footer-link">Scope 3 Decarbonization</a>
+                <a href="/transparency.html" class="footer-link">Supply Chain Transparency</a>
+                <a href="#launch-app" class="footer-link">Customer Login</a>
+            </div>
+
+            <div class="footer-col">
+                <h4 class="footer-title" id="contact-footer">Contact</h4>
+                <a href="mailto:info@econova.com" class="footer-link">info@econova.com</a>
+                <a href="/support.html" class="footer-link">Support Center</a>
+                <a href="/privacy.html" class="footer-link">Privacy Policy</a>
+                <a href="/terms.html" class="footer-link">Terms of Service</a>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; <span id="current-year"></span> Developed by Khaled Ra'ed</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/ux.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/header.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/Categories.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/access-control.js') }}"></script>
+    <script>
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+        const role = localStorage.getItem("role");
+        if (token && role === "admin") {
+            document.getElementById("adminNav").style.display = "inline-flex";
+        }
+
+        const logoutBtn = document.getElementById("logoutBtn");
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                logout();
+            });
+        }
+    </script>
+
+</body>
+
+</html>

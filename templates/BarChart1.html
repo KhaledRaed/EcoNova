@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expense Analytics Dashboard</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <style>
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--muted);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            padding: 20px 30px;
+            color: #fff;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, #FF6B35, #F7931E);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--gradient);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+        }
+
+        .stat-label {
+            font-size: .9rem;
+            opacity: .85;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .controls {
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            padding: .75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            background: var(--gradient);
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .loading,
+        .error {
+            padding: 40px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:nth-child(even) {
+            background: var(--bg);
+        }
+
+        .expandable {
+            cursor: pointer;
+        }
+
+        .expandable:hover {
+            background: var(--border);
+        }
+
+        .detail-row {
+            display: none;
+        }
+
+        .detail-row.show {
+            display: table-row;
+        }
+
+        .detail-cell {
+            background: var(--bg);
+            padding: 1rem;
+        }
+
+        @media(max-width:768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="header">
+            <h1>Expense Analytics Dashboard</h1>
+            <p>Interactive data visualization from Flask backend</p>
+        </div>
+
+        <div id="statsContainer" class="stats-grid"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Expense Distribution</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button id="refreshBtn" class="btn">Refresh Data</button>
+                </div>
+                <div id="chartWrapper" class="loading">Loading data...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Detailed Breakdown</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Expense</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let chart = null;
+        // Keep the color palette as requested
+        const palette = ['#2D4A47', '#3D6B6B', '#4A8B8B', '#5A7A7A', '#1E2C2C', '#4D7A77'];
+
+        /* ===============================
+           HELPERS
+        =============================== */
+        const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, m => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+        ));
+
+        async function fetchUnifiedData() {
+            const res = await fetch(`/api/chart-data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status}`);
+            return await res.json();
+        }
+
+        /* ---------------- NORMALIZE BACKEND DATA ---------------- */
+        function normalizeDepartmentData(raw) {
+            // FIX 1: Use the correct key 'DepartmentExpensePercentage'
+            const departmentData = raw.DepartmentExpensePercentage;
+            const totalExpenses = raw.Total?.Expenses;
+
+            if (!departmentData || !totalExpenses) {
+                return { categories: [], expenses: [], percentages: [], stats: raw.Total || {} };
+            }
+
+            // FIX 2: Process the dictionary into arrays
+            const entries = Object.entries(departmentData)
+                .map(([department, amount]) => [String(department), Number(amount)])
+                .filter(([_, v]) => Number.isFinite(v) && v > 0)
+                .sort((a, b) => b[1] - a[1]); // Sort by amount descending
+
+            const categories = entries.map(e => e[0]);
+            const expenses = entries.map(e => e[1]);
+            const percentages = expenses.map(amount => totalExpenses > 0 ? (amount / totalExpenses) : 0);
+
+            return {
+                categories,
+                expenses,
+                percentages, // Store as decimals (0 to 1)
+                stats: raw.Total
+            };
+        }
+
+
+        /* ===============================
+           FETCH DATA (UNIFIED)
+        =============================== */
+        async function fetchData() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true;
+            document.getElementById('chartWrapper').innerHTML =
+                '<div class="loading">Refreshing...</div>';
+
+            try {
+                const raw = await fetchUnifiedData();
+                const data = normalizeDepartmentData(raw);
+
+                if (!data.categories.length) {
+                    throw new Error('No department expense data found in report.');
+                }
+
+                // Pass normalized data arrays and total stats
+                renderStats(data.categories, data.expenses, data.stats);
+                renderChart(data.categories, data.expenses, data.percentages);
+                renderTable(data.categories, data.expenses, data.percentages);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('chartWrapper').innerHTML =
+                    `<div class="error">${escapeHtml(err.message)}</div>`;
+                document.getElementById('statsContainer').innerHTML = '';
+                document.getElementById('tableBody').innerHTML = '';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        /* ===============================
+           RENDERING (FIXED STATS FUNCTION)
+        =============================== */
+        function renderStats(categories, expenses, stats) {
+            if (!expenses.length) {
+                document.getElementById('statsContainer').innerHTML =
+                    '<div class="error">No data available</div>';
+                return;
+            }
+
+            const total = stats?.Expenses || expenses.reduce((a, b) => a + b, 0);
+            const avg = total / categories.length;
+            const max = expenses[0]; // Already sorted descending in normalizeDepartmentData
+            const maxCat = categories[0] ?? 'N/A';
+
+            document.getElementById('statsContainer').innerHTML = `
+            <div class="stat-card"><div class="stat-label">Total Expenses</div><div class="stat-value">$${total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div></div>
+            <div class="stat-card"><div class="stat-label">Categories Tracked</div><div class="stat-value">${categories.length}</div></div>
+            <div class="stat-card"><div class="stat-label">Average per Category</div><div class="stat-value">$${avg.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div></div>
+            <div class="stat-card"><div class="stat-label">Highest Category</div><div class="stat-value">${escapeHtml(maxCat)}</div></div>
+        `;
+        }
+
+        // --- Chart Rendering ---
+        function renderChart(categories, expenses, percentages) {
+            document.getElementById('chartWrapper').innerHTML =
+                '<canvas id="mainChart"></canvas>';
+
+            if (chart) chart.destroy();
+
+            const colors = categories.map((_, i) => palette[i % palette.length]);
+
+            chart = new Chart(document.getElementById('mainChart'), {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: expenses,
+                        backgroundColor: colors,
+                        borderColor: colors,
+                        borderWidth: 2,
+                        label: 'Expense Amount'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                // FIX 3: percentages is now 0-1, multiply by 100 for display
+                                label: ctx =>
+                                    `$${ctx.parsed.y.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${(percentages[ctx.dataIndex] * 100).toFixed(2)}%)`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: v => '$' + v.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Table Rendering ---
+        function renderTable(categories, expenses, percentages) {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+
+            categories.forEach((cat, i) => {
+                const percentageDisplay = (percentages[i] * 100).toFixed(2);
+
+                const row = document.createElement('tr');
+                row.className = 'expandable';
+                row.innerHTML = `
+                    <td><strong>${escapeHtml(cat)}</strong></td>
+                    <td>$${expenses[i].toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${percentageDisplay}%</td>
+                `;
+
+                const detail = document.createElement('tr');
+                detail.className = 'detail-row';
+                detail.innerHTML = `
+                    <td colspan="3" class="detail-cell">
+                        Category: ${escapeHtml(cat)}<br>
+                        Expense: $${expenses[i].toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}<br>
+                        Share: ${percentageDisplay}%
+                    </td>
+                `;
+
+                row.onclick = () => detail.classList.toggle('show');
+
+                body.appendChild(row);
+                body.appendChild(detail);
+            });
+        }
+
+        document.getElementById('refreshBtn').onclick = fetchData;
+        window.onload = fetchData;
+    </script>
+
+</body>
+
+</html>

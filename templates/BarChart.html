@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Income Per Year Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <style>
+        /* ... (Your CSS remains here) ... */
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 40px 20px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--muted);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(30, 44, 44, 0.1);
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            color: white;
+            padding: 20px 30px;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+
+        .chart-container {
+            height: 450px;
+        }
+
+        .loading,
+        .error {
+            padding: 40px;
+            text-align: center;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            border-radius: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--gradient);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+        }
+
+        .stat-label {
+            opacity: .9;
+            font-size: .9rem;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .btn {
+            background: var(--gradient);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: .75rem 1.5rem;
+            cursor: pointer;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .data-table th {
+            background: var(--gradient);
+            color: white;
+            padding: 1rem;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Income Per Year Analytics</h1>
+            <p>Track your annual income growth over time</p>
+        </div>
+
+        <div class="stats-grid" id="statsContainer"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Annual Income Distribution</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <button class="btn" onclick="fetchData()">Refresh Data</button>
+                <div id="chartWrapper" class="loading">Loading data...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Detailed Income Breakdown</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Income</th>
+                            <th>YoY Change</th>
+                            <th>Growth %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+
+        /* ===============================
+           UNIFIED BACKEND FETCH (FIXED)
+        =============================== */
+        async function fetchUnifiedData() {
+            // FIX: Call the existing comprehensive report route /api/chart-data
+            const res = await fetch(`/api/chart-data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status}`);
+            return await res.json();
+        }
+
+        /* ===============================
+           CLIENT-SIDE DATA EXTRACTION (NEW)
+           Extracts {year: income} map from the full report
+        =============================== */
+        function extractIncomeYearData(report) {
+            // Data is stored directly under the 'IncomePerYear' key in your report structure
+            const incomeMap = report.IncomePerYear || {};
+
+            if (typeof incomeMap !== 'object') {
+                throw new Error('IncomePerYear data is corrupted or missing.');
+            }
+
+            // Convert map to a sortable array of objects
+            return Object.keys(incomeMap).map(year => ({
+                year: Number(year),
+                income: Number(incomeMap[year])
+            }));
+        }
+
+
+        /* ===============================
+           FETCH DATA (MODIFIED)
+        =============================== */
+        async function fetchData() {
+            try {
+                // 1. Fetch the entire report
+                const rawReport = await fetchUnifiedData();
+
+                // 2. Extract and prepare the yearly income data
+                const yearlyData = extractIncomeYearData(rawReport)
+                    .filter(d => Number.isFinite(d.year) && Number.isFinite(d.income))
+                    .sort((a, b) => a.year - b.year); // Ensure chronological order
+
+                if (!yearlyData.length) {
+                    throw new Error('No valid yearly income data found in the report.');
+                }
+
+                // Prepare final arrays for rendering functions
+                const years = yearlyData.map(d => String(d.year));
+                const incomes = yearlyData.map(d => d.income);
+
+                renderStats(years, incomes);
+                renderChart(years, incomes);
+                renderTable(years, incomes);
+
+            } catch (err) {
+                document.getElementById('chartWrapper').innerHTML =
+                    `<div class="error">Data Load Error: ${err.message}</div>`;
+                document.getElementById('statsContainer').innerHTML = '';
+                document.getElementById('tableBody').innerHTML = '';
+            }
+        }
+
+        /* ===============================
+           STATS (UNCHANGED)
+        =============================== */
+        function renderStats(years, incomes) {
+            const total = incomes.reduce((a, b) => a + b, 0);
+            const avg = total / incomes.length;
+            const max = Math.max(...incomes);
+            const min = Math.min(...incomes);
+
+            document.getElementById('statsContainer').innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Income</div><div class="stat-value">$${total.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="stat-label">Average / Year</div><div class="stat-value">$${avg.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div></div>
+        <div class="stat-card"><div class="stat-label">Highest Year</div><div class="stat-value">$${max.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="stat-label">Lowest Year</div><div class="stat-value">$${min.toLocaleString()}</div></div>
+    `;
+        }
+
+        /* ===============================
+           CHART (UNCHANGED)
+        =============================== */
+        function renderChart(years, incomes) {
+            document.getElementById('chartWrapper').innerHTML =
+                '<div class="chart-container"><canvas id="chart"></canvas></div>';
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(document.getElementById('chart'), {
+                type: 'bar',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        data: incomes,
+                        backgroundColor: '#3D6B6B',
+                        borderColor: '#2D4A47',
+                        borderWidth: 2,
+                        label: 'Annual Income' // Added label for better context
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Total Income' }
+                        },
+                        x: {
+                            title: { display: true, text: 'Year' }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        /* ===============================
+           TABLE (UNCHANGED)
+        =============================== */
+        function renderTable(years, incomes) {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+
+            years.forEach((y, i) => {
+                let growth = '-';
+                let rate = '-';
+
+                if (i > 0 && incomes[i - 1] !== 0) {
+                    const diff = incomes[i] - incomes[i - 1];
+                    growth = `$${diff.toLocaleString()}`;
+                    rate = `${((diff / incomes[i - 1]) * 100).toFixed(1)}%`;
+                }
+
+                body.innerHTML += `
+            <tr>
+                <td>${y}</td>
+                <td>$${incomes[i].toLocaleString()}</td>
+                <td>${growth}</td>
+                <td>${rate}</td>
+            </tr>
+        `;
+            });
+        }
+
+        /* ===============================
+           INIT
+        =============================== */
+        window.addEventListener('load', fetchData);
+    </script>
+
+</body>
+
+</html>

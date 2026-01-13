@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projected Income</title>
+    <style>
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+            --orange: #FF9800;
+            --blue: #2196F3;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 40px 20px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(30, 44, 44, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            padding: 20px 30px;
+            color: white;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 71, 0.3);
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        .gauge-title {
+            text-align: center;
+            font-size: 1rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: auto;
+        }
+
+        .gauge-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 0 20px;
+        }
+
+        .gauge-label {
+            font-size: 0.9rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .gauge-value {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .gauge-value-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .gauge-value-label {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Forecasting Dashboard</h1>
+            <p>Projected total revenue for the next 4 weeks</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Projected Revenue</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="fetchData()">Refresh Data</button>
+                </div>
+                <div id="gaugeWrapper">
+                    <div class="loading">Loading income forecast data from server...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ================================
+           CONFIG – CHANGE PER FILE
+        ================================ */
+        const METRIC_CONFIG = {
+            label: "4-Week Projected Revenue",
+            unit: "$",
+            max: 200000 // Adjust this maximum value as appropriate for your data
+        };
+
+        /* ================================
+           FETCH & RENDER (REVISED FOR /api/forecast)
+        ================================ */
+        async function fetchData() {
+            const wrapper = document.getElementById("gaugeWrapper");
+            wrapper.innerHTML = `<div class="loading">Loading data...</div>`;
+
+            try {
+                // 1. Fetch the data from the /api/forecast endpoint
+                const res = await fetch(`/api/forecast`, { cache: "no-store" });
+
+                // 2. Handle non-OK status (e.g., 400 for insufficient historical data)
+                if (!res.ok) {
+                    const errorJson = await res.json();
+                    throw new Error(errorJson.error || `API error ${res.status}`);
+                }
+
+                const data = await res.json();
+
+                // 3. Extract the 'Revenue' value from the 'monthly_total' object
+                // Note: Income is stored as 'Revenue' in the monthly_total object in Back.py
+                const value = Number(
+                    data?.monthly_total?.Revenue
+                );
+
+                if (!Number.isFinite(value)) {
+                    throw new Error("Could not extract a valid 'Revenue' forecast value.");
+                }
+
+                renderGauge(value);
+
+            } catch (err) {
+                wrapper.innerHTML = `<div class="error">Forecast Error: ${err.message}</div>`;
+            }
+        }
+
+        /* ================================
+           GAUGE RENDERER
+        ================================ */
+        function renderGauge(value) {
+            const percent = Math.min(value / METRIC_CONFIG.max, 1);
+            const valueDisplay = value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const maxDisplay = METRIC_CONFIG.max.toLocaleString();
+
+            document.getElementById("gaugeWrapper").innerHTML = `
+    <div class="gauge-container">
+        <div class="gauge-title">${METRIC_CONFIG.label}</div>
+
+        <svg class="gauge-svg" viewBox="0 0 200 100">
+            <path d="M10,100 A90,90 0 0,1 190,100"
+                  fill="none"
+                  stroke="#E1EFEF"
+                  stroke-width="16" />
+
+            <path d="M10,100 A90,90 0 0,1 190,100"
+                  fill="none"
+                  stroke="url(#grad)"
+                  stroke-width="16"
+                  stroke-dasharray="${percent * 282} 282" />
+
+            <defs>
+                <linearGradient id="grad">
+                    <stop offset="0%" stop-color="#4A8B8B"/>
+                    <stop offset="100%" stop-color="#2D4A47"/>
+                </linearGradient>
+            </defs>
+        </svg>
+
+        <div class="gauge-value">
+            <div class="gauge-value-number">
+                ${METRIC_CONFIG.unit}${valueDisplay}
+            </div>
+            <div class="gauge-value-label">
+                Max ${METRIC_CONFIG.unit}${maxDisplay}
+            </div>
+        </div>
+    </div>`;
+        }
+
+        /* ================================
+           AUTO LOAD
+        ================================ */
+        fetchData();
+    </script>
+
+</body>
+
+</html>

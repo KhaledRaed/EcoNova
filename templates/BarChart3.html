@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly CO2 Emissions Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --dark-charcoal: #1E2C2C;
+            --medium-teal: #2D4A47;
+            --light-teal: #3D6B6B;
+            --accent-teal: #4A8B8B;
+            --white: #FFFFFF;
+            --light-bg: #F8FCFC;
+            --text-primary: #1F3D3D;
+            --text-secondary: #5A7A7A;
+            --border-color: #E1EFEF;
+            --card-bg: #FFFFFF;
+            --gradient-primary: linear-gradient(135deg, #2D4A47 0%, #3D6B6B 100%);
+            --gradient-eco: linear-gradient(135deg, #06D6A0 0%, #00B894 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+            padding: 40px 20px;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--medium-teal) 0%, var(--light-teal) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(29, 44, 44, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: var(--gradient-primary);
+            padding: 20px 30px;
+            color: var(--white);
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, #06D6A0 0%, #00B894 100%);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            padding: 20px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--gradient-primary);
+            padding: 1.5rem;
+            border-radius: 12px;
+            color: var(--white);
+            box-shadow: 0 4px 10px rgba(45, 74, 71, 0.2);
+        }
+
+        .stat-card.eco {
+            background: var(--gradient-eco);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .stat-unit {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-left: 0.25rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 71, 0.3);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .data-table thead {
+            background: var(--gradient-primary);
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            color: var(--white);
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: var(--light-bg);
+        }
+
+        .data-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--border-color);
+        }
+
+        .eco-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: #E8F8F5;
+            color: #00B894;
+        }
+
+        .eco-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .chart-container {
+                height: 350px;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌍 Monthly CO2 Emissions Analytics</h1>
+            <p>Track your carbon footprint over time</p>
+        </div>
+
+        <div class="stats-grid" id="statsContainer">
+            </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Monthly CO2 Emissions Distribution</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="fetchData()">Refresh Data</button>
+                </div>
+                <div id="chartWrapper">
+                    <div class="loading">Loading data from server...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Detailed Monthly CO2 Breakdown</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>CO2 Emissions (tons)</th>
+                                <th>% of Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        /* ===============================
+           UNIFIED BACKEND FETCH
+        =============================== */
+        async function fetchUnifiedData() {
+            const res = await fetch(`/api/chart-data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status} ${res.statusText}`);
+
+            const data = await res.json();
+
+            // Diagnostics: Uncomment the following lines to check the raw data structure
+            // console.log("--- RAW DATA RECEIVED FROM BACKEND ---");
+            // console.log(data);
+            // console.log("--------------------------------------");
+
+            return data;
+        }
+
+        /* ---------------- CORRECTED DATA NORMALIZATION (FLATTEN AND SORT) ---------------- */
+        function normalizeCO2Data(raw) {
+            // Data is structured as: { 'Month': { 'Year': Value } } due to the backend's .unstack()
+            const monthlyDataByMonth = raw.CO2EmissionsPerMonth;
+
+            if (!monthlyDataByMonth || typeof monthlyDataByMonth !== 'object') {
+                return { labels: [], values: [], totalValues: 0 };
+            }
+
+            let allData = [];
+
+            // 1. Iterate over MONTH keys first (e.g., '1', '2', '3')
+            for (const monthKey in monthlyDataByMonth) {
+                const month = parseInt(monthKey);
+                if (isNaN(month) || month < 1 || month > 12) continue;
+
+                // Inner structure is: { 'Year': Value }
+                const dataByYear = monthlyDataByMonth[monthKey];
+
+                // 2. Iterate over YEAR keys inside (e.g., '2020', '2021')
+                for (const yearKey in dataByYear) {
+                    const year = parseInt(yearKey);
+                    const value = dataByYear[yearKey];
+
+                    // Check for valid year and ensure value is a non-zero number
+                    if (Number.isFinite(year) && Number.isFinite(Number(value)) && value > 0) {
+                        allData.push({
+                            year: year,
+                            month: month,
+                            label: `${monthNames[month - 1]} ${year}`,
+                            value: Number(value)
+                        });
+                    }
+                }
+            }
+
+            // 3. Sort chronologically (by year, then by month)
+            allData.sort((a, b) => {
+                if (a.year !== b.year) {
+                    return a.year - b.year;
+                }
+                return a.month - b.month;
+            });
+
+            // 4. Extract final arrays for Chart.js
+            const labels = allData.map(d => d.label);
+            const values = allData.map(d => d.value);
+            const total = values.reduce((sum, v) => sum + v, 0);
+
+            return { labels, values, totalValues: total };
+        }
+
+
+        /* ===============================
+           FETCH DATA (IMPROVED ERROR CHECKING)
+        =============================== */
+        async function fetchData() {
+            const chartWrapper = document.getElementById('chartWrapper');
+            try {
+                chartWrapper.innerHTML = '<div class="loading">Fetching CO2 data...</div>';
+
+                const raw = await fetchUnifiedData();
+                const { labels, values, totalValues } = normalizeCO2Data(raw);
+
+                if (!labels.length || totalValues === 0) {
+                    throw new Error('CO2 data is missing, empty, or all values are zero. Please ensure the backend has processed data with CO2 values.');
+                }
+
+                renderStats(values);
+                renderChart(labels, values);
+                renderTable(labels, values, totalValues);
+
+            } catch (err) {
+                chartWrapper.innerHTML =
+                    `<div class="error">Failed to load CO2 data: ${err.message}</div>`;
+                document.getElementById('statsContainer').innerHTML = '';
+                document.getElementById('tableBody').innerHTML = '';
+            }
+        }
+
+        /* ===============================
+           STATS (Updated to use the new return format)
+        =============================== */
+        function renderStats(values) {
+            const total = values.reduce((a, b) => a + b, 0);
+            const avg = total / values.length;
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+
+            document.getElementById('statsContainer').innerHTML = `
+            <div class="stat-card eco">
+                <div class="stat-label">Total CO2</div>
+                <div class="stat-value">${total.toFixed(2)}<span class="stat-unit">tons</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Average</div>
+                <div class="stat-value">${avg.toFixed(2)}<span class="stat-unit">tons</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Highest</div>
+                <div class="stat-value">${max.toFixed(2)}<span class="stat-unit">tons</span></div>
+            </div>
+            <div class="stat-card eco">
+                <div class="stat-label">Lowest</div>
+                <div class="stat-value">${min.toFixed(2)}<span class="stat-unit">tons</span></div>
+            </div>
+        `;
+        }
+
+        /* ===============================
+           CHART (Updated to use the new return format)
+        =============================== */
+        function renderChart(labels, values) {
+            document.getElementById('chartWrapper').innerHTML =
+                '<div class="chart-container"><canvas id="mainChart"></canvas></div>';
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(document.getElementById('mainChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels, // Use the new combined labels (e.g., "Jan 2020")
+                    datasets: [{
+                        data: values,
+                        backgroundColor: '#3D6B6B',
+                        borderColor: '#2D4A47',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'CO2 Emissions (tons)'
+                            },
+                            ticks: { callback: v => v.toLocaleString() + 't' }
+                        }
+                    }
+                }
+            });
+        }
+
+        /* ===============================
+           TABLE (Updated to use the new return format)
+        =============================== */
+        function renderTable(labels, values, total) {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+
+            // Determine the average for status comparison
+            const avg = total / (values.length || 1);
+
+            labels.forEach((label, i) => {
+                const value = values[i];
+                const pct = total ? (value / total * 100).toFixed(2) : '0.00';
+
+                // Determine status (Lower CO2 is "Good" or "Target")
+                let statusText = 'Above Avg';
+                let statusIcon = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="eco-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'; // Minus icon
+
+                if (value <= avg) {
+                    statusText = 'Below Avg';
+                    statusIcon = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="eco-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'; // Plus icon (implying good reduction)
+                }
+
+                body.innerHTML += `
+                <tr>
+                    <td><strong>${label}</strong></td>
+                    <td>${value.toFixed(4)} tons</td>
+                    <td>${pct}%</td>
+                    <td>
+                        <span class="eco-indicator">
+                            ${statusIcon}
+                            ${statusText}
+                        </span>
+                    </td>
+                </tr>
+            `;
+            });
+        }
+
+        window.addEventListener('load', fetchData);
+    </script>
+
+</body>
+
+</html>

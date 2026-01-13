@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expenses Heatmap</title>
+    <style>
+        :root {
+            --dark: #1E2C2C;
+            --primary: #2D4A47;
+            --secondary: #3D6B6B;
+            --accent: #4A8B8B;
+            --bg: #F8FCFC;
+            --text: #1F3D3D;
+            --muted: #5A7A7A;
+            --border: #E1EFEF;
+            --card: #FFFFFF;
+            --gradient: linear-gradient(135deg, #2D4A47, #3D6B6B);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 40px 20px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(30, 44, 44, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: var(--gradient);
+            padding: 20px 30px;
+            color: white;
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 71, 0.3);
+        }
+
+        .heatmap-container {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        .heatmap {
+            display: grid;
+            gap: 4px;
+            min-width: 600px;
+        }
+
+        .heatmap-row {
+            display: grid;
+            grid-template-columns: 80px repeat(12, 1fr);
+            gap: 4px;
+            align-items: center;
+        }
+
+        .heatmap-label {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.9rem;
+            text-align: right;
+            padding-right: 10px;
+        }
+
+        .heatmap-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .heatmap-header {
+            display: grid;
+            grid-template-columns: 80px repeat(12, 1fr);
+            gap: 4px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .heatmap-header-cell {
+            text-align: center;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-label {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(30, 44, 44, 0.95);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            pointer-events: none;
+            z-index: 1000;
+            white-space: nowrap;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .card-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Expenses Heatmap</h1>
+            <p>Visualize expense patterns across years and months</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Expenses Heatmap by Year & Month</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="fetchData()">Refresh Data</button>
+                </div>
+                <div id="heatmapWrapper">
+                    <div class="loading">Loading expenses data from server...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        /* ===============================
+           UNIFIED BACKEND FETCH
+        =============================== */
+        async function fetchUnifiedData(type) {
+            // FIX APPLIED HERE: Changed /api/data to /api/chart-data to match Flask route
+            const res = await fetch(`/api/chart-data?type=${type}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status}`);
+            return await res.json();
+        }
+
+        /* ===============================
+           FETCH DATA (UNIFIED)
+        =============================== */
+        async function fetchData() {
+            try {
+                const raw = await fetchUnifiedData("expenses_heatmap");
+
+                if (!raw || typeof raw.expenses_heatmap !== 'object') {
+                    throw new Error('Invalid backend data');
+                }
+
+                renderHeatmap(raw.expenses_heatmap);
+
+            } catch (e) {
+                document.getElementById('heatmapWrapper').innerHTML =
+                    `<div class="error">${e.message}</div>`;
+            }
+        }
+
+        /* ===============================
+           HEATMAP LOGIC (UNCHANGED)
+        =============================== */
+        function getColorForValue(value, min, max) {
+            if (value === 0 || max === min) return '#E1EFEF';
+
+            const t = (value - min) / (max - min);
+            const r = Math.round(61 - t * 31);
+            const g = Math.round(107 - t * 63);
+            const b = Math.round(107 - t * 63);
+
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function renderHeatmap(rawData) {
+            const wrapper = document.getElementById('heatmapWrapper');
+            const years = Object.keys(rawData).sort();
+
+            if (!years.length) {
+                wrapper.innerHTML = '<div class="error">No expense data</div>';
+                return;
+            }
+
+            const data = {};
+            const values = [];
+
+            years.forEach(y => {
+                data[y] = {};
+                for (let m = 1; m <= 12; m++) {
+                    const v = Number(rawData[y]?.[m] ?? rawData[y]?.[String(m)] ?? 0);
+                    data[y][m] = isNaN(v) ? 0 : Math.abs(v);
+                    if (data[y][m] > 0) values.push(data[y][m]);
+                }
+            });
+
+            const min = values.length ? Math.min(...values) : 0;
+            const max = values.length ? Math.max(...values) : 0;
+
+            let html = `<div class="heatmap-container"><div class="heatmap">`;
+
+            html += `<div class="heatmap-header"><div></div>`;
+            monthNames.forEach(m => html += `<div class="heatmap-header-cell">${m}</div>`);
+            html += `</div>`;
+
+            years.forEach(y => {
+                html += `<div class="heatmap-row"><div class="heatmap-label">${y}</div>`;
+                for (let m = 1; m <= 12; m++) {
+                    const v = data[y][m];
+                    const color = getColorForValue(v, min, max);
+                    const label = v === 0 ? '-' : (v >= 1000 ? (v / 1000).toFixed(1) + 'K' : v.toFixed(0));
+
+                    html += `
+                <div class="heatmap-cell"
+                    style="background:${color}"
+                    onmouseenter="showTooltip(event,'${monthNames[m - 1]} ${y}',${v})"
+                    onmouseleave="hideTooltip()">
+                    ${label}
+                </div>`;
+                }
+                html += `</div>`;
+            });
+
+            html += `</div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-color" style="background:#1E2C2C"></div><span class="legend-label">High</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#3D6B6B"></div><span class="legend-label">Medium</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#E1EFEF"></div><span class="legend-label">Low / None</span></div>
+            </div>
+        </div>`;
+
+            wrapper.innerHTML = html;
+        }
+
+        function showTooltip(e, label, value) {
+            const t = document.getElementById('tooltip');
+            t.innerHTML = `<strong>${label}</strong><br>${value ? '$' + value.toLocaleString() : 'No data'}`;
+            t.style.display = 'block';
+            t.style.left = e.pageX + 10 + 'px';
+            t.style.top = e.pageY + 10 + 'px';
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').style.display = 'none';
+        }
+
+        window.addEventListener('load', fetchData);
+    </script>
+
+
+</body>
+
+</html>

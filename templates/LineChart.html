@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Expense Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <style>
+        /* === YOUR STYLES (UNCHANGED) === */
+        :root {
+            --dark-charcoal: #1E2C2C;
+            --medium-teal: #2D4A47;
+            --light-teal: #3D6B6B;
+            --accent-teal: #4A8B8B;
+            --white: #fff;
+            --light-bg: #F8FCFC;
+            --text-primary: #1F3D3D;
+            --text-secondary: #5A7A7A;
+            --border-color: #E1EFEF;
+            --card-bg: #fff;
+            --gradient-primary: linear-gradient(135deg, #2D4A47, #3D6B6B);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: Segoe UI, Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light-bg);
+            padding: 40px 20px;
+            color: var(--text-primary)
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--medium-teal), var(--light-teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, .1);
+            margin-bottom: 2rem;
+            overflow: hidden
+        }
+
+        .card-header {
+            background: var(--gradient-primary);
+            padding: 20px 30px;
+            color: #fff
+        }
+
+        .card-body {
+            padding: 30px
+        }
+
+        .divider {
+            height: 4px;
+            background: linear-gradient(90deg, #FF6B35, #F7931E)
+        }
+
+        .chart-container {
+            height: 450px
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary)
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px
+        }
+
+        .btn {
+            padding: .75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500
+        }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: #fff
+        }
+
+        .btn-toggle {
+            background: #fff;
+            border: 2px solid var(--border-color)
+        }
+
+        .btn-toggle.active {
+            background: var(--gradient-primary);
+            color: #fff
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color)
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Monthly Expense Analytics</h1>
+            <p>Track Amount and Rolling totals over time</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Monthly Expense Trends</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <button class="btn btn-primary" onclick="fetchData()">Refresh</button>
+                <button class="btn btn-toggle active" id="toggleAmount" onclick="toggle('amount')">Amount</button>
+                <button class="btn btn-toggle active" id="toggleRolling" onclick="toggle('rolling')">Rolling</button>
+                <div id="chartWrapper" class="loading">Loading…</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Monthly Breakdown</h2>
+            </div>
+            <div class="divider"></div>
+            <div class="card-body">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Amount</th>
+                            <th>Rolling</th>
+                            <th>MoM</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+        let rawData;
+        let visible = { amount: true, rolling: true };
+
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        const num = n => Number.isFinite(+n) ? +n : 0;
+
+        /* ===============================
+           UNIFIED BACKEND FETCH
+        =============================== */
+        async function fetchUnifiedData() {
+            // FIX 1: Use the correct unified endpoint
+            const res = await fetch(`/api/chart-data`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`API error: ${res.status}`);
+            return await res.json();
+        }
+
+        /* ===============================
+           NORMALIZE DATA (FIXED)
+        =============================== */
+        function normalize(raw) {
+            const rollingTotalsByYear = raw.ExpenseRollingTotal;
+
+            if (!rollingTotalsByYear) {
+                return { m: [], a: [], r: [] };
+            }
+
+            // Find the latest year
+            const years = Object.keys(rollingTotalsByYear);
+            const latestYear = years.length > 0 ? String(Math.max(...years.map(Number))) : null;
+
+            if (!latestYear) {
+                return { m: [], a: [], r: [] };
+            }
+
+            const cumulativeData = rollingTotalsByYear[latestYear];
+
+            // Extract month numbers and sort them (1, 2, 3...)
+            const monthNumbers = Object.keys(cumulativeData).map(Number).sort((a, b) => a - b);
+
+            let monthlyAmounts = [];
+            let rollingTotals = [];
+            let previousCumulative = 0;
+
+            monthNumbers.forEach(month => {
+                const cumulative = cumulativeData[String(month)] || 0;
+                // Amount = current cumulative - previous cumulative
+                const amount = cumulative - previousCumulative;
+
+                monthlyAmounts.push(num(amount));
+                rollingTotals.push(num(cumulative));
+                previousCumulative = cumulative;
+            });
+
+            return {
+                m: monthNumbers,    // Month numbers (1-12)
+                a: monthlyAmounts,  // Non-cumulative Monthly Amount
+                r: rollingTotals    // Cumulative Rolling Total
+            };
+        }
+
+        /* ===============================
+           FETCH DATA (FIXED)
+        =============================== */
+        async function fetchData() {
+            const chartWrapper = document.getElementById('chartWrapper');
+            try {
+                chartWrapper.innerHTML = '<div class="loading">Fetching data...</div>';
+
+                const raw = await fetchUnifiedData();
+
+                // FIX 2: Pass the entire raw object to normalize
+                rawData = normalize(raw);
+
+                if (!rawData.m.length) {
+                    throw new Error('No monthly expense data found in the report.');
+                }
+
+                render();
+            } catch (e) {
+                chartWrapper.innerHTML =
+                    `<div class="error">Failed to load data: ${e.message || 'Check Flask keys.'}</div>`;
+            }
+        }
+
+        /* ===============================
+           TOGGLE / RENDER (UNCHANGED)
+        =============================== */
+        function toggle(t) {
+            visible[t] = !visible[t];
+            document
+                .getElementById(`toggle${t[0].toUpperCase() + t.slice(1)}`)
+                .classList.toggle('active');
+            render();
+        }
+
+        function render() {
+            renderChart();
+            renderTable();
+        }
+
+        function renderChart() {
+            const { m, a, r } = rawData;
+            if (!m.length) {
+                document.getElementById('chartWrapper').innerHTML = 'No data';
+                return;
+            }
+
+            document.getElementById('chartWrapper').innerHTML =
+                '<div class="chart-container"><canvas id="c"></canvas></div>';
+
+            if (chart) chart.destroy();
+
+            const ds = [];
+            if (visible.amount)
+                ds.push({
+                    label: 'Monthly Amount',
+                    data: a,
+                    borderColor: '#3D6B6B',
+                    tension: .4,
+                    fill: false
+                });
+            if (visible.rolling)
+                ds.push({
+                    label: 'Rolling Total',
+                    data: r,
+                    borderColor: '#FF6B35',
+                    tension: .4,
+                    fill: false
+                });
+
+            chart = new Chart(document.getElementById('c'), {
+                type: 'line',
+                data: {
+                    labels: m.map(x => months[x - 1] || x),
+                    datasets: ds
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                         y: {
+                            ticks: { callback: v => `$${v.toLocaleString()}` }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTable() {
+            const { m, a, r } = rawData;
+            const tb = document.getElementById('tableBody');
+            tb.innerHTML = '';
+
+            m.forEach((x, i) => {
+                let mom = '-';
+                if (i > 0 && a[i - 1] !== 0) {
+                    const d = a[i] - a[i - 1];
+                    const momPct = ((d / a[i - 1]) * 100).toFixed(2);
+                    mom = `${d >= 0 ? '↑' : '↓'} ${Math.abs(d).toLocaleString()} (${momPct}%)`;
+                }
+
+                tb.innerHTML += `
+                <tr>
+                    <td>${months[x - 1]}</td>
+                    <td>$${a[i].toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>$${r[i].toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${mom}</td>
+                </tr>
+            `;
+            });
+        }
+
+        window.addEventListener('load', fetchData);
+    </script>
+
+</body>
+
+</html>
